@@ -5,6 +5,7 @@ import { buttonVariants } from "@/lib/utils";
 import { CashierLogin } from "@/pos/CashierLogin";
 import { db, type StaffRow } from "@/pos/db";
 import { PairingScreen } from "@/pos/PairingScreen";
+import { SaleScreen } from "@/pos/SaleScreen";
 import { HardwareTestPage } from "@/pos/print/HardwareTestPage";
 import { currentShift } from "@/pos/shift";
 import { CloseShiftScreen, OpenShiftScreen } from "@/pos/ShiftScreens";
@@ -60,38 +61,39 @@ function PosInicio() {
     );
   }
   return (
-    <main className="bg-background text-foreground min-h-screen space-y-4 p-6">
-      <h1 className="text-primary text-3xl font-bold">Caja</h1>
-      <p className="text-xl">
-        Atiende: <strong>{cajero.displayName}</strong> · Turno abierto
-      </p>
-      <div className="flex flex-wrap gap-3">
+    <div className="bg-background min-h-screen">
+      <header className="bg-primary text-primary-foreground flex flex-wrap items-center gap-3 px-4 py-2">
+        <span className="text-lg font-bold">POLLO CHILERO</span>
+        <span className="flex-1">
+          Atiende: <strong>{cajero.displayName}</strong>
+        </span>
         <button
           type="button"
-          className={buttonVariants({ size: "lg" })}
+          className={buttonVariants({ variant: "secondary" })}
           onClick={() => setVista("cerrar")}
         >
           Cerrar turno
         </button>
         <button
           type="button"
-          className={buttonVariants({ variant: "secondary", size: "lg" })}
+          className={buttonVariants({ variant: "secondary" })}
           onClick={() => setVista("acciones")}
         >
           Acciones de supervisor
         </button>
         <button
           type="button"
-          className={buttonVariants({ variant: "ghost", size: "lg" })}
+          className={buttonVariants({ variant: "secondary" })}
           onClick={() => setCajero(null)}
         >
           Cambiar cajero
         </button>
-      </div>
-      <Link to="hardware" className="text-primary block font-bold underline">
-        Prueba de impresora
-      </Link>
-    </main>
+        <Link to="hardware" className="underline">
+          Impresora
+        </Link>
+      </header>
+      <SaleScreen cashier={cajero} shift={turno} />
+    </div>
   );
 }
 
