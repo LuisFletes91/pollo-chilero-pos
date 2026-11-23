@@ -1,18 +1,34 @@
-import { Route, Routes } from "react-router-dom";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { NavLink, Route, Routes } from "react-router-dom";
+import { queryClient } from "@/lib/backend";
+import { cn } from "@/lib/utils";
+import { DashboardPage } from "@/panel/DashboardPage";
+import { PanelGuard } from "@/panel/PanelGuard";
 
-function PanelInicio() {
+function Navegacion() {
+  const enlace = ({ isActive }: { isActive: boolean }) =>
+    cn(
+      "rounded px-3 py-2 font-bold",
+      isActive ? "bg-accent text-accent-foreground" : "text-primary-foreground",
+    );
   return (
-    <main className="bg-background text-foreground min-h-screen p-6">
-      <h1 className="text-primary text-3xl font-bold">Panel de socios</h1>
-      <p className="text-muted-foreground mt-2">Panel listo para configurarse</p>
-    </main>
+    <nav aria-label="Panel" className="bg-primary flex flex-wrap gap-2 px-4 py-2">
+      <NavLink to="/panel" end className={enlace}>
+        Tablero
+      </NavLink>
+    </nav>
   );
 }
 
 export function PanelRoutes() {
   return (
-    <Routes>
-      <Route index element={<PanelInicio />} />
-    </Routes>
+    <QueryClientProvider client={queryClient}>
+      <PanelGuard>
+        <Navegacion />
+        <Routes>
+          <Route index element={<DashboardPage />} />
+        </Routes>
+      </PanelGuard>
+    </QueryClientProvider>
   );
 }
