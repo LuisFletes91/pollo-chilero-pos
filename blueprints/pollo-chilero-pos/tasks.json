@@ -462,7 +462,7 @@
   },
   {
     "id": "E3-T2",
-    "title": "Recibo de 80 mm, impresión con gaveta y reimpresión COPIA",
+    "title": "Recibo de 80 mm, impresión y reimpresión COPIA",
     "epic": "03-operacion-panel-salida",
     "dependencies": [
       "E3-T1"
@@ -471,7 +471,7 @@
     "acceptance": [
       "CUANDO se construye el recibo de una venta EL SISTEMA DEBERÁ producir líneas de máximo 48 caracteres que contienen `POLLO CHILERO`, `RECIBO DE VENTA`, el código `R-00000001`, el cajero, `Comer aquí` o `Para llevar`, cada producto, el total, la forma de pago, recibido, cambio y `Este documento no es una factura`.",
       "CUANDO se reimprime una venta EL SISTEMA DEBERÁ incluir la línea `*** COPIA ***` y encolar un evento `reimpresion`.",
-      "CUANDO el modo de impresión es `serial` y el pago incluye efectivo EL SISTEMA DEBERÁ enviar los bytes del recibo con el pulso de gaveta ESC p (`1b 70`), y CUANDO el pago es solo transferencia DEBERÁ enviarlo sin pulso.",
+      "CUANDO el modo de impresión es `serial` EL SISTEMA DEBERÁ enviar los bytes del recibo sin el pulso de gaveta ESC p (`1b 70`), sea el pago en efectivo o por transferencia, porque la gaveta no tiene conexión con el sistema y se abre a mano.",
       "CUANDO el modo es `navegador` o Web Serial no está disponible EL SISTEMA DEBERÁ renderizar `ReceiptPrintView` con la clase `receipt-80mm` y llamar `window.print()` una vez.",
       "CUANDO un monto de 1234.5 aparece en el recibo EL SISTEMA DEBERÁ imprimirlo como `L 1,234.50` sin depender de `Intl`."
     ],
@@ -494,7 +494,7 @@
       "src/pos/SaleScreen.tsx",
       "src/pos/print/receipt.test.ts"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E3-T3",

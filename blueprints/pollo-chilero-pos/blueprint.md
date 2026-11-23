@@ -3267,7 +3267,7 @@ reanuda con `tasks.json` y ejecuta cada tarea leyendo solo su epic.
 | 11 | Turno en caja: fondo, cierre ciego y acciones de supervisor | `E2-T5` | 10, 5 | `src/pos/shift.ts`<br>`src/pos/ShiftScreens.tsx`<br>`src/pos/SupervisorActions.tsx`<br>`src/pos/PosRoutes.tsx`<br>`src/pos/shift.test.tsx` | `npm run test -- src/pos/shift.test.tsx` |
 | 12 | Pantalla de venta táctil con pagos y recibo correlativo | `E2-T6` | 11 | `src/pos/cart.ts`<br>`src/pos/NumPad.tsx`<br>`src/pos/SaleScreen.tsx`<br>`src/pos/PosRoutes.tsx`<br>`src/pos/sale.test.tsx` | `npm run test -- src/pos/sale.test.tsx` |
 | 13 | Motor de sincronización, indicador y respaldo de emergencia | `E3-T1` | 12 | `src/pos/sync.ts`<br>`src/pos/SyncIndicator.tsx`<br>`src/pos/emergency-export.ts`<br>`src/pos/PosRoutes.tsx`<br>`src/pos/sync.test.tsx` | `npm run test -- src/pos/sync.test.tsx` |
-| 14 | Recibo de 80 mm, impresión con gaveta y reimpresión COPIA | `E3-T2` | 13 | `src/pos/print/receipt.ts`<br>`src/pos/print/print-service.ts`<br>`src/pos/print/ReceiptPrintView.tsx`<br>`src/pos/SaleScreen.tsx`<br>`src/pos/print/receipt.test.ts` | `npm run test -- src/pos/print/receipt.test.ts` |
+| 14 | Recibo de 80 mm, impresión y reimpresión COPIA | `E3-T2` | 13 | `src/pos/print/receipt.ts`<br>`src/pos/print/print-service.ts`<br>`src/pos/print/ReceiptPrintView.tsx`<br>`src/pos/SaleScreen.tsx`<br>`src/pos/print/receipt.test.ts` | `npm run test -- src/pos/print/receipt.test.ts` |
 | 15 | Panel: login, MFA TOTP, tablero y decisiones pendientes | `E3-T3` | 7, 8 | `src/panel/PanelRoutes.tsx`<br>`src/panel/AuthScreens.tsx`<br>`src/panel/PanelGuard.tsx`<br>`src/panel/DashboardPage.tsx`<br>`src/panel/panel-access.test.tsx` | `npm run test -- src/panel/panel-access.test.tsx` |
 | 16 | Panel: inventario, recetas, personal y emparejamiento | `E3-T4` | 15, 6 | `src/panel/InventoryPage.tsx`<br>`src/panel/AdminPage.tsx`<br>`src/panel/forms.ts`<br>`src/panel/PanelRoutes.tsx`<br>`src/panel/panel-ops.test.tsx` | `npm run test -- src/panel/panel-ops.test.tsx` |
 | 17 | Panel: asistente de cierre ciego, reporte Z y CSV | `E3-T5` | 16 | `src/panel/DayCloseWizard.tsx`<br>`src/panel/ZReportView.tsx`<br>`src/lib/csv.ts`<br>`src/panel/PanelRoutes.tsx`<br>`src/panel/dayclose.test.tsx` | `npm run test -- src/panel/dayclose.test.tsx` |
@@ -4047,7 +4047,7 @@ git ls-files --error-unmatch src/pos/sync.ts   # expect: exit 0 — versionado p
 
 ---
 
-#### Paso 14 — Recibo de 80 mm, impresión con gaveta y reimpresión COPIA
+#### Paso 14 — Recibo de 80 mm, impresión y reimpresión COPIA
 
 Tarea `E3-T2` · epic `03-operacion-panel-salida` · prioridad `p0` · checkpoint `step-14-recibo-impresion`
 
@@ -4058,13 +4058,13 @@ Tarea `E3-T2` · epic `03-operacion-panel-salida` · prioridad `p0` · checkpoin
    (cantidad, nombre truncado, importe), total, ISV incluido, forma(s) de pago, recibido y cambio, "Este documento no es una factura"; con `copy` agrega
    `*** COPIA ***` arriba y abajo. Montos con `formatLempiras`.
 2. `src/pos/print/print-service.ts`: `printSale(sale, { copy })` — modo de `settings.printer.modo` (`serial` | `navegador`); `serial` y Web Serial disponible con puerto
-   recordado → `encodeLines(lines, { cut: true, pulse: hayEfectivo && !copy })` + `writeBytes`; si falla o no hay soporte → `navegador`: renderiza
+   recordado → `encodeLines(lines, { cut: true })` (sin pulso: la gaveta se abre a mano) + `writeBytes`; si falla o no hay soporte → `navegador`: renderiza
    `ReceiptPrintView` y `window.print()`. `reprintSale(sale)` → `printSale(..., { copy: true })` + `enqueueEvent("reimpresion", …)`.
 3. `src/pos/print/ReceiptPrintView.tsx`: `<pre className="receipt-80mm">` con las líneas (oculto en pantalla salvo al imprimir).
 4. `src/pos/SaleScreen.tsx`: tras `registerSale` llama `printSale`; botón "Reimprimir último" (pide confirmación) llama `reprintSale`.
 5. `src/pos/print/receipt.test.ts`: recibo de 1× `CF-001` efectivo recibido L 300.00 → contiene "POLLO CHILERO", "RECIBO DE VENTA", "R-00000001", el cajero,
    "Comer aquí", "L 209.00", "Recibido", "L 300.00", "Cambio", "L 91.00", "Este documento no es una factura"; toda línea ≤ 48; copia → "*** COPIA ***" y 1 evento
-   `reimpresion`; modo `serial` con efectivo → bytes con `1b 70`; solo transferencia → sin `1b 70`; sin Web Serial → `window.print` llamado una vez;
+   `reimpresion`; modo `serial` con efectivo y con solo transferencia → bytes sin `1b 70` (la gaveta se abre a mano); sin Web Serial → `window.print` llamado una vez;
    `formatLempiras(1234.5)` dentro del recibo → "L 1,234.50".
 
 Archivos que crea o modifica este paso: `src/pos/print/receipt.ts`, `src/pos/print/print-service.ts`, `src/pos/print/ReceiptPrintView.tsx`, `src/pos/SaleScreen.tsx`, `src/pos/print/receipt.test.ts`.
@@ -4073,7 +4073,7 @@ Archivos que crea o modifica este paso: `src/pos/print/receipt.ts`, `src/pos/pri
 
 - [ ] **CUANDO** se construye el recibo de una venta **EL SISTEMA DEBERÁ** producir líneas de máximo 48 caracteres que contienen `POLLO CHILERO`, `RECIBO DE VENTA`, el código `R-00000001`, el cajero, `Comer aquí` o `Para llevar`, cada producto, el total, la forma de pago, recibido, cambio y `Este documento no es una factura`.
 - [ ] **CUANDO** se reimprime una venta **EL SISTEMA DEBERÁ** incluir la línea `*** COPIA ***` y encolar un evento `reimpresion`.
-- [ ] **CUANDO** el modo de impresión es `serial` y el pago incluye efectivo **EL SISTEMA DEBERÁ** enviar los bytes del recibo con el pulso de gaveta ESC p (`1b 70`), y CUANDO el pago es solo transferencia DEBERÁ enviarlo sin pulso.
+- [ ] **CUANDO** el modo de impresión es `serial` **EL SISTEMA DEBERÁ** enviar los bytes del recibo sin el pulso de gaveta ESC p (`1b 70`), sea el pago en efectivo o por transferencia, porque la gaveta no tiene conexión con el sistema y se abre a mano.
 - [ ] **CUANDO** el modo es `navegador` o Web Serial no está disponible **EL SISTEMA DEBERÁ** renderizar `ReceiptPrintView` con la clase `receipt-80mm` y llamar `window.print()` una vez.
 - [ ] **CUANDO** un monto de 1234.5 aparece en el recibo **EL SISTEMA DEBERÁ** imprimirlo como `L 1,234.50` sin depender de `Intl`.
 

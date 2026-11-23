@@ -14,6 +14,7 @@ import {
 } from "@/pos/cart";
 import { db, type ShiftRow, type StaffRow } from "@/pos/db";
 import { NumPad } from "@/pos/NumPad";
+import { printSale, reprintSale } from "@/pos/print/print-service";
 
 type Metodo = "efectivo" | "transferencia" | "mixto";
 
@@ -76,9 +77,21 @@ export function SaleScreen({ cashier, shift }: { cashier: StaffRow; shift: Shift
       setMonto("");
       setReferencia("");
       setAviso(`Recibo ${venta.receiptCode} registrado`);
+      // La venta ya quedó guardada; si la impresión falla, se puede reimprimir.
+      await printSale(venta, { copy: false }).catch(() =>
+        setAviso(`Recibo ${venta.receiptCode} registrado (no se pudo imprimir: use Reimprimir)`),
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
+  }
+
+  async function reimprimirUltimo() {
+    const ultima = await db.sales.orderBy("receiptNumber").last();
+    if (!ultima) return;
+    if (!window.confirm(`¿Reimprimir ${ultima.receiptCode} como COPIA?`)) return;
+    await reprintSale(ultima, cashier.id);
+    setAviso(`Copia de ${ultima.receiptCode} impresa`);
   }
 
   return (
@@ -182,6 +195,13 @@ export function SaleScreen({ cashier, shift }: { cashier: StaffRow; shift: Shift
           onClick={() => setCobrando(true)}
         >
           Cobrar
+        </button>
+        <button
+          type="button"
+          className={cn(buttonVariants({ variant: "ghost" }), "w-full")}
+          onClick={() => void reimprimirUltimo()}
+        >
+          Reimprimir último
         </button>
         {aviso && (
           <p role="status" className="text-success font-bold">

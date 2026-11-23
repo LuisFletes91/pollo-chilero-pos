@@ -214,7 +214,7 @@ git ls-files --error-unmatch src/pos/sync.ts   # expect: exit 0 — versionado p
 
 Ejecute ambos después de que el último comando de Verify salga con 0 y antes de empezar la tarea siguiente. El tag es el punto de retorno: si la tarea siguiente sale mal, `git reset --hard` a este tag. Nunca invente el tag: copie el campo `checkpoint` de `tasks.json`.
 
-### `E3-T2` — Recibo de 80 mm, impresión con gaveta y reimpresión COPIA
+### `E3-T2` — Recibo de 80 mm, impresión y reimpresión COPIA
 
 **Depende de:** `E3-T1` · **Prioridad:** p0 — metadato para recortes de alcance, no un orden de ejecución · **Paso del blueprint:** 14
 
@@ -223,13 +223,13 @@ Ejecute ambos después de que el último comando de Verify salga con 0 y antes d
    (cantidad, nombre truncado, importe), total, ISV incluido, forma(s) de pago, recibido y cambio, "Este documento no es una factura"; con `copy` agrega
    `*** COPIA ***` arriba y abajo. Montos con `formatLempiras`.
 2. `src/pos/print/print-service.ts`: `printSale(sale, { copy })` — modo de `settings.printer.modo` (`serial` | `navegador`); `serial` y Web Serial disponible con puerto
-   recordado → `encodeLines(lines, { cut: true, pulse: hayEfectivo && !copy })` + `writeBytes`; si falla o no hay soporte → `navegador`: renderiza
+   recordado → `encodeLines(lines, { cut: true })` (sin pulso: la gaveta se abre a mano) + `writeBytes`; si falla o no hay soporte → `navegador`: renderiza
    `ReceiptPrintView` y `window.print()`. `reprintSale(sale)` → `printSale(..., { copy: true })` + `enqueueEvent("reimpresion", …)`.
 3. `src/pos/print/ReceiptPrintView.tsx`: `<pre className="receipt-80mm">` con las líneas (oculto en pantalla salvo al imprimir).
 4. `src/pos/SaleScreen.tsx`: tras `registerSale` llama `printSale`; botón "Reimprimir último" (pide confirmación) llama `reprintSale`.
 5. `src/pos/print/receipt.test.ts`: recibo de 1× `CF-001` efectivo recibido L 300.00 → contiene "POLLO CHILERO", "RECIBO DE VENTA", "R-00000001", el cajero,
    "Comer aquí", "L 209.00", "Recibido", "L 300.00", "Cambio", "L 91.00", "Este documento no es una factura"; toda línea ≤ 48; copia → "*** COPIA ***" y 1 evento
-   `reimpresion`; modo `serial` con efectivo → bytes con `1b 70`; solo transferencia → sin `1b 70`; sin Web Serial → `window.print` llamado una vez;
+   `reimpresion`; modo `serial` con efectivo y con solo transferencia → bytes sin `1b 70` (la gaveta se abre a mano); sin Web Serial → `window.print` llamado una vez;
    `formatLempiras(1234.5)` dentro del recibo → "L 1,234.50".
 
 #### Recibo de venta
@@ -276,7 +276,7 @@ Copiados del arreglo `acceptance` de esta tarea en `tasks.json` — idénticos s
 
 1. **CUANDO** se construye el recibo de una venta **EL SISTEMA DEBERÁ** producir líneas de máximo 48 caracteres que contienen `POLLO CHILERO`, `RECIBO DE VENTA`, el código `R-00000001`, el cajero, `Comer aquí` o `Para llevar`, cada producto, el total, la forma de pago, recibido, cambio y `Este documento no es una factura`.
 2. **CUANDO** se reimprime una venta **EL SISTEMA DEBERÁ** incluir la línea `*** COPIA ***` y encolar un evento `reimpresion`.
-3. **CUANDO** el modo de impresión es `serial` y el pago incluye efectivo **EL SISTEMA DEBERÁ** enviar los bytes del recibo con el pulso de gaveta ESC p (`1b 70`), y CUANDO el pago es solo transferencia DEBERÁ enviarlo sin pulso.
+3. **CUANDO** el modo de impresión es `serial` **EL SISTEMA DEBERÁ** enviar los bytes del recibo sin el pulso de gaveta ESC p (`1b 70`), sea el pago en efectivo o por transferencia, porque la gaveta no tiene conexión con el sistema y se abre a mano.
 4. **CUANDO** el modo es `navegador` o Web Serial no está disponible **EL SISTEMA DEBERÁ** renderizar `ReceiptPrintView` con la clase `receipt-80mm` y llamar `window.print()` una vez.
 5. **CUANDO** un monto de 1234.5 aparece en el recibo **EL SISTEMA DEBERÁ** imprimirlo como `L 1,234.50` sin depender de `Intl`.
 
