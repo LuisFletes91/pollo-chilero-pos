@@ -85,7 +85,7 @@ src/
 |---|---|---|
 | `E1-T4` | RPC `pos_claim_device(p_code, p_label)` · `pos_pull_snapshot(p_since)` | errores `CODIGO_INVALIDO`, `NO_AUTORIZADO`; instantánea con `device.last_receipt_number` y `last_client_seq` |
 | `E1-T5` | sobre y payloads de `pos_push_events` (tabla *Eventos de la caja*, en las tareas que la usan) | el servidor revalida todo |
-| `E1-T2` | `encodeLines`, `buildDrawerPulse`, `writeBytes`, `getRememberedPort` | bytes ESC/POS |
+| `E1-T2` | `encodeLines`, `writeBytes`, `getRememberedPort` | bytes ESC/POS |
 
 **Producidos**:
 
@@ -977,8 +977,8 @@ Ejecute ambos después de que el último comando de Verify salga con 0 y antes d
 2. `src/pos/ShiftScreens.tsx`: `OpenShiftScreen` (`<h1>Caja — Abrir turno</h1>`, una fila por denominación con − / + y total, selector del supervisor que
    aprueba y su PIN en un campo `type="password"` `inputMode="numeric"` de 4 dígitos propio de esta pantalla, verificado con `verifyPin`) y `CloseShiftScreen`
    (conteo ciego: mismas filas, sin mostrar el esperado; tras "Enviar conteo" muestra esperado, contado y diferencia).
-3. `src/pos/SupervisorActions.tsx`: lista de las últimas 20 ventas locales con "Solicitar anulación" (motivo + PIN de supervisor opcional), "Abrir gaveta sin venta"
-   (motivo; si hay impresora serial, envía `buildDrawerPulse()`), "Consumo interno" (ítem: `ALA`, `PIERNA`, `MUSLO`, `PECHUGA`, `PAPA-PERS` o una bebida `BE-NNN` del catálogo local —
+3. `src/pos/SupervisorActions.tsx`: lista de las últimas 20 ventas locales con "Solicitar anulación" (motivo + PIN de supervisor opcional), "Registrar apertura de gaveta sin venta"
+   (motivo; la gaveta se abre a mano —no se envía pulso—, el registro deja constancia de quién y por qué), "Consumo interno" (ítem: `ALA`, `PIERNA`, `MUSLO`, `PECHUGA`, `PAPA-PERS` o una bebida `BE-NNN` del catálogo local —
    el código del ítem de bebida es el mismo del producto—, cantidad, motivo, PIN de supervisor).
 4. `src/pos/PosRoutes.tsx`: con cajero y sin turno abierto → `OpenShiftScreen`; con turno → pantalla provisional con "Cerrar turno" y "Acciones de supervisor".
 5. `src/pos/shift.test.tsx`: fondo `{"100":3,"50":4}` → total 500 y evento `turno_abierto` con `approved_by`; aprobador = cajero → error y 0 eventos; cierre: el

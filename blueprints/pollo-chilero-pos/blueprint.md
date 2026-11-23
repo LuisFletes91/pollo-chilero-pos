@@ -3342,27 +3342,26 @@ Tarea `E1-T2` · epic `01-fundacion-datos` · prioridad `p0` · checkpoint `step
 
 **Do**
 
-Objetivo: saber **antes de construir la caja** si la Nenotech ITP250 imprime y abre la gaveta por
-Web Serial, con un respaldo que siempre funciona (`window.print()`).
+Objetivo: saber **antes de construir la caja** si la Nenotech ITP250 imprime por Web Serial, con un respaldo que siempre funciona
+(`window.print()`). La gaveta **no** tiene conexión con el sistema y se abre a mano (decisión del usuario, 2026-11-23): no se envía pulso.
 
 1. Antes de escribir código lea `node_modules/@point-of-sale/receipt-printer-encoder/README.md` y su
    `dist/receipt-printer-encoder.d.ts` (export por defecto `ReceiptPrinterEncoder`; métodos verificados
    en el `.d.ts` publicado 4.0.1: `initialize()`, `codepage()`, `line()`, `text()`, `newline()`, `bold()`,
    `align()`, `size()`, `table()`, `cut()`, `pulse(device?, on?, off?)`, `encode(): Uint8Array`; opciones
    `{ language: "esc-pos", columns: 48 }`).
-2. `src/pos/print/escpos.ts`: `createEncoder(columns = 48)`; `encodeLines(lines: string[], opts: { cut: boolean; pulse: boolean }): Uint8Array`
-   (initialize → `codepage("auto")` → cada línea → `pulse()` si corresponde → `cut("partial")`);
+2. `src/pos/print/escpos.ts`: `createEncoder(columns = 48)`; `encodeLines(lines: string[], opts: { cut: boolean }): Uint8Array`
+   (initialize → `codepage("auto")` → cada línea → `cut("partial")`; **sin `pulse()`: la gaveta se abre a mano** — decisión del usuario 2026-11-23);
    `buildTestTicket(): Uint8Array` (líneas "POLLO CHILERO", "PRUEBA DE IMPRESORA", fecha local, "Ñandú áéíóú — L 1,234.50", 48 guiones) con corte;
-   `buildDrawerPulse(): Uint8Array` (initialize + pulse, sin corte).
 3. `src/pos/print/serial.ts`: tipos mínimos propios (`SerialPortLike` con `open({ baudRate })`, `writable`, `close()`), sin depender de tipos DOM de Web Serial;
    `isWebSerialSupported()` (`"serial" in navigator`); `requestPrinterPort()` (gesto del usuario, `navigator.serial.requestPort()`);
    `getRememberedPort()` (`navigator.serial.getPorts()` → primero); `writeBytes(port, bytes, baudRate = 9600)` (abre si hace falta, escribe con `writer.write`, libera el lock).
 4. `src/pos/print/HardwareTestPage.tsx` con `<h1>Caja — Prueba de impresora</h1>`: estado de soporte Web Serial; selector de baudios 9600/19200/38400/115200;
-   botones "Emparejar impresora (Web Serial)", "Imprimir ticket de prueba", "Abrir gaveta" (deshabilitados sin soporte o sin puerto) y
+   botones "Emparejar impresora (Web Serial)" e "Imprimir ticket de prueba" (deshabilitados sin soporte o sin puerto) y
    "Imprimir con el navegador (respaldo)" que renderiza un `<pre className="receipt-80mm">` con el ticket y llama `window.print()`. Errores visibles en `role="alert"`.
 5. `src/pos/PosRoutes.tsx`: agrega la ruta `hardware` → `<HardwareTestPage />` y un enlace "Prueba de impresora" en la pantalla índice.
 6. `src/pos/print/hardware.test.tsx`: (a) los bytes de `buildTestTicket()` contienen la subsecuencia `1b 40` (ESC @) y `1d 56` (GS V);
-   (b) `buildDrawerPulse()` contiene `1b 70` (ESC p); (c) sin `navigator.serial`, `isWebSerialSupported()` es `false` y la página
+   (b) los bytes de `buildTestTicket()` NO contienen `1b 70` (ESC p: la gaveta se abre a mano); (c) sin `navigator.serial`, `isWebSerialSupported()` es `false` y la página
    renderiza el botón "Imprimir con el navegador (respaldo)" habilitado, y al pulsarlo llama `window.print` (espía con `vi.spyOn(window, "print").mockImplementation(() => {})`).
 
 La prueba física con la ITP250 (ticket impreso, gaveta abierta) no es un gate: está en §20.1.
@@ -3372,7 +3371,7 @@ Archivos que crea o modifica este paso: `src/pos/print/escpos.ts`, `src/pos/prin
 **Done when**
 
 - [ ] **CUANDO** `npm run test -- src/pos/print/hardware.test.tsx` codifica el ticket de prueba **EL SISTEMA DEBERÁ** producir bytes que contienen la inicialización ESC @ (`1b 40`) y el corte GS V (`1d 56`).
-- [ ] **CUANDO** se codifica el pulso de gaveta con `buildDrawerPulse()` **EL SISTEMA DEBERÁ** producir bytes que contienen ESC p (`1b 70`).
+- [ ] **CUANDO** se codifica el ticket de prueba **EL SISTEMA NO DEBERÁ** incluir el pulso de gaveta ESC p (`1b 70`), porque la gaveta no tiene conexión con el sistema y se abre a mano.
 - [ ] **CUANDO** `navigator.serial` no existe **EL SISTEMA DEBERÁ** devolver `false` en `isWebSerialSupported()` y la página `/pos/hardware` DEBERÁ mostrar habilitado el botón "Imprimir con el navegador (respaldo)".
 - [ ] **CUANDO** se pulsa "Imprimir con el navegador (respaldo)" **EL SISTEMA DEBERÁ** renderizar el ticket en un elemento con la clase `receipt-80mm` y llamar `window.print()` una vez.
 
@@ -3890,8 +3889,8 @@ Tarea `E2-T5` · epic `02-cierre-y-caja` · prioridad `p0` · checkpoint `step-1
 2. `src/pos/ShiftScreens.tsx`: `OpenShiftScreen` (`<h1>Caja — Abrir turno</h1>`, una fila por denominación con − / + y total, selector del supervisor que
    aprueba y su PIN en un campo `type="password"` `inputMode="numeric"` de 4 dígitos propio de esta pantalla, verificado con `verifyPin`) y `CloseShiftScreen`
    (conteo ciego: mismas filas, sin mostrar el esperado; tras "Enviar conteo" muestra esperado, contado y diferencia).
-3. `src/pos/SupervisorActions.tsx`: lista de las últimas 20 ventas locales con "Solicitar anulación" (motivo + PIN de supervisor opcional), "Abrir gaveta sin venta"
-   (motivo; si hay impresora serial, envía `buildDrawerPulse()`), "Consumo interno" (ítem: `ALA`, `PIERNA`, `MUSLO`, `PECHUGA`, `PAPA-PERS` o una bebida `BE-NNN` del catálogo local —
+3. `src/pos/SupervisorActions.tsx`: lista de las últimas 20 ventas locales con "Solicitar anulación" (motivo + PIN de supervisor opcional), "Registrar apertura de gaveta sin venta"
+   (motivo; la gaveta se abre a mano —no se envía pulso—, el registro deja constancia de quién y por qué), "Consumo interno" (ítem: `ALA`, `PIERNA`, `MUSLO`, `PECHUGA`, `PAPA-PERS` o una bebida `BE-NNN` del catálogo local —
    el código del ítem de bebida es el mismo del producto—, cantidad, motivo, PIN de supervisor).
 4. `src/pos/PosRoutes.tsx`: con cajero y sin turno abierto → `OpenShiftScreen`; con turno → pantalla provisional con "Cerrar turno" y "Acciones de supervisor".
 5. `src/pos/shift.test.tsx`: fondo `{"100":3,"50":4}` → total 500 y evento `turno_abierto` con `approved_by`; aprobador = cajero → error y 0 eventos; cierre: el

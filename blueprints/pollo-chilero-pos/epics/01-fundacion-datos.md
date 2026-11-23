@@ -96,7 +96,7 @@ Todo lo que esté fuera de este subárbol queda fuera de alcance. Si una tarea p
 | RPC del supervisor | `create_pairing_code`, `upsert_staff`, `link_staff_by_email`, `set_device_active`, `confirm_transfer`, `reject_transfer`, `decide_void`, `ack_alert`, `register_purchase`, `register_cut`, `upsert_recipe`, `set_product`, `create_product`, `set_setting`, `set_item` | `E3-T3`, `E3-T4` |
 | RPC de lectura | `panel_whoami`, `my_pin_params`, `verify_audit_chain` | `E3-T3`, `E3-T4`, `E3-T5` |
 | `app.secure_table(regclass)` | RLS + REVOKE + lectura de panel + bitácora | toda migración futura |
-| `src/pos/print/escpos.ts` | `encodeLines(lines, { cut, pulse }): Uint8Array`, `buildDrawerPulse()` | `E2-T5`, `E3-T2` |
+| `src/pos/print/escpos.ts` | `encodeLines(lines, { cut }): Uint8Array` (sin pulso de gaveta: se abre a mano) | `E2-T5`, `E3-T2` |
 | `src/pos/print/serial.ts` | `isWebSerialSupported()`, `getRememberedPort()`, `writeBytes(port, bytes, baud)` | `E3-T2` |
 
 ## Convenciones que muerden en esta área
@@ -190,27 +190,26 @@ Ejecute ambos después de que el último comando de Verify salga con 0 y antes d
 
 **Depende de:** `E1-T1` · **Prioridad:** p0 — metadato para recortes de alcance, no un orden de ejecución · **Paso del blueprint:** 2
 
-Objetivo: saber **antes de construir la caja** si la Nenotech ITP250 imprime y abre la gaveta por
-Web Serial, con un respaldo que siempre funciona (`window.print()`).
+Objetivo: saber **antes de construir la caja** si la Nenotech ITP250 imprime por Web Serial, con un respaldo que siempre funciona
+(`window.print()`). La gaveta **no** tiene conexión con el sistema y se abre a mano (decisión del usuario, 2026-11-23): no se envía pulso.
 
 1. Antes de escribir código lea `node_modules/@point-of-sale/receipt-printer-encoder/README.md` y su
    `dist/receipt-printer-encoder.d.ts` (export por defecto `ReceiptPrinterEncoder`; métodos verificados
    en el `.d.ts` publicado 4.0.1: `initialize()`, `codepage()`, `line()`, `text()`, `newline()`, `bold()`,
    `align()`, `size()`, `table()`, `cut()`, `pulse(device?, on?, off?)`, `encode(): Uint8Array`; opciones
    `{ language: "esc-pos", columns: 48 }`).
-2. `src/pos/print/escpos.ts`: `createEncoder(columns = 48)`; `encodeLines(lines: string[], opts: { cut: boolean; pulse: boolean }): Uint8Array`
-   (initialize → `codepage("auto")` → cada línea → `pulse()` si corresponde → `cut("partial")`);
+2. `src/pos/print/escpos.ts`: `createEncoder(columns = 48)`; `encodeLines(lines: string[], opts: { cut: boolean }): Uint8Array`
+   (initialize → `codepage("auto")` → cada línea → `cut("partial")`; **sin `pulse()`: la gaveta se abre a mano** — decisión del usuario 2026-11-23);
    `buildTestTicket(): Uint8Array` (líneas "POLLO CHILERO", "PRUEBA DE IMPRESORA", fecha local, "Ñandú áéíóú — L 1,234.50", 48 guiones) con corte;
-   `buildDrawerPulse(): Uint8Array` (initialize + pulse, sin corte).
 3. `src/pos/print/serial.ts`: tipos mínimos propios (`SerialPortLike` con `open({ baudRate })`, `writable`, `close()`), sin depender de tipos DOM de Web Serial;
    `isWebSerialSupported()` (`"serial" in navigator`); `requestPrinterPort()` (gesto del usuario, `navigator.serial.requestPort()`);
    `getRememberedPort()` (`navigator.serial.getPorts()` → primero); `writeBytes(port, bytes, baudRate = 9600)` (abre si hace falta, escribe con `writer.write`, libera el lock).
 4. `src/pos/print/HardwareTestPage.tsx` con `<h1>Caja — Prueba de impresora</h1>`: estado de soporte Web Serial; selector de baudios 9600/19200/38400/115200;
-   botones "Emparejar impresora (Web Serial)", "Imprimir ticket de prueba", "Abrir gaveta" (deshabilitados sin soporte o sin puerto) y
+   botones "Emparejar impresora (Web Serial)" e "Imprimir ticket de prueba" (deshabilitados sin soporte o sin puerto) y
    "Imprimir con el navegador (respaldo)" que renderiza un `<pre className="receipt-80mm">` con el ticket y llama `window.print()`. Errores visibles en `role="alert"`.
 5. `src/pos/PosRoutes.tsx`: agrega la ruta `hardware` → `<HardwareTestPage />` y un enlace "Prueba de impresora" en la pantalla índice.
 6. `src/pos/print/hardware.test.tsx`: (a) los bytes de `buildTestTicket()` contienen la subsecuencia `1b 40` (ESC @) y `1d 56` (GS V);
-   (b) `buildDrawerPulse()` contiene `1b 70` (ESC p); (c) sin `navigator.serial`, `isWebSerialSupported()` es `false` y la página
+   (b) los bytes de `buildTestTicket()` NO contienen `1b 70` (ESC p: la gaveta se abre a mano); (c) sin `navigator.serial`, `isWebSerialSupported()` es `false` y la página
    renderiza el botón "Imprimir con el navegador (respaldo)" habilitado, y al pulsarlo llama `window.print` (espía con `vi.spyOn(window, "print").mockImplementation(() => {})`).
 
 La prueba física con la ITP250 (ticket impreso, gaveta abierta) no es un gate: está en §20.1.
@@ -228,7 +227,7 @@ La prueba física con la ITP250 (ticket impreso, gaveta abierta) no es un gate: 
 Copiados del arreglo `acceptance` de esta tarea en `tasks.json` — idénticos salvo el énfasis markdown. Cada uno lo decide un comando de abajo, en esta máquina, durante el build.
 
 1. **CUANDO** `npm run test -- src/pos/print/hardware.test.tsx` codifica el ticket de prueba **EL SISTEMA DEBERÁ** producir bytes que contienen la inicialización ESC @ (`1b 40`) y el corte GS V (`1d 56`).
-2. **CUANDO** se codifica el pulso de gaveta con `buildDrawerPulse()` **EL SISTEMA DEBERÁ** producir bytes que contienen ESC p (`1b 70`).
+2. **CUANDO** se codifica el ticket de prueba **EL SISTEMA NO DEBERÁ** incluir el pulso de gaveta ESC p (`1b 70`), porque la gaveta no tiene conexión con el sistema y se abre a mano.
 3. **CUANDO** `navigator.serial` no existe **EL SISTEMA DEBERÁ** devolver `false` en `isWebSerialSupported()` y la página `/pos/hardware` DEBERÁ mostrar habilitado el botón "Imprimir con el navegador (respaldo)".
 4. **CUANDO** se pulsa "Imprimir con el navegador (respaldo)" **EL SISTEMA DEBERÁ** renderizar el ticket en un elemento con la clase `receipt-80mm` y llamar `window.print()` una vez.
 

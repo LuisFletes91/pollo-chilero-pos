@@ -43,7 +43,7 @@
     "priority": "p0",
     "acceptance": [
       "CUANDO `npm run test -- src/pos/print/hardware.test.tsx` codifica el ticket de prueba EL SISTEMA DEBERÁ producir bytes que contienen la inicialización ESC @ (`1b 40`) y el corte GS V (`1d 56`).",
-      "CUANDO se codifica el pulso de gaveta con `buildDrawerPulse()` EL SISTEMA DEBERÁ producir bytes que contienen ESC p (`1b 70`).",
+      "CUANDO se codifica el ticket de prueba EL SISTEMA NO DEBERÁ incluir el pulso de gaveta ESC p (`1b 70`), porque la gaveta no tiene conexión con el sistema y se abre a mano.",
       "CUANDO `navigator.serial` no existe EL SISTEMA DEBERÁ devolver `false` en `isWebSerialSupported()` y la página `/pos/hardware` DEBERÁ mostrar habilitado el botón \"Imprimir con el navegador (respaldo)\".",
       "CUANDO se pulsa \"Imprimir con el navegador (respaldo)\" EL SISTEMA DEBERÁ renderizar el ticket en un elemento con la clase `receipt-80mm` y llamar `window.print()` una vez."
     ],
@@ -64,7 +64,7 @@
       "src/pos/PosRoutes.tsx",
       "src/pos/print/hardware.test.tsx"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E1-T3",
