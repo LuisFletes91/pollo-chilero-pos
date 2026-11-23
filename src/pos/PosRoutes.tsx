@@ -1,9 +1,13 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Route, Routes } from "react-router-dom";
+import { useBackend } from "@/lib/backend";
 import { buttonVariants } from "@/lib/utils";
 import { CashierLogin } from "@/pos/CashierLogin";
 import { db, type StaffRow } from "@/pos/db";
+import { exportEmergency } from "@/pos/emergency-export";
+import { notifySync, startSync } from "@/pos/sync";
+import { SyncIndicator } from "@/pos/SyncIndicator";
 import { PairingScreen } from "@/pos/PairingScreen";
 import { SaleScreen } from "@/pos/SaleScreen";
 import { HardwareTestPage } from "@/pos/print/HardwareTestPage";
@@ -23,6 +27,19 @@ function PosInicio() {
   // El cajero activo vive en estado React: al recargar se vuelve a pedir PIN.
   const [cajero, setCajero] = useState<StaffRow | null>(null);
   const [vista, setVista] = useState<Vista>("inicio");
+  const backend = useBackend("pos");
+  const pendientes = useLiveQuery(() => db.outbox.where("status").equals("pendiente").count(), []);
+
+  // La sincronización arranca en cuanto la caja está emparejada y se detiene al salir de /pos.
+  useEffect(() => {
+    if (!emparejada) return;
+    return startSync(backend);
+  }, [emparejada, backend]);
+
+  // Cada evento nuevo en la cola dispara un intento inmediato.
+  useEffect(() => {
+    if (pendientes) notifySync();
+  }, [pendientes]);
 
   if (emparejada === undefined || turno === undefined) {
     return (
@@ -91,6 +108,12 @@ function PosInicio() {
         <Link to="hardware" className="underline">
           Impresora
         </Link>
+        <button type="button" className="underline" onClick={() => void exportEmergency()}>
+          Exportar respaldo de emergencia
+        </button>
+        <div className="basis-full">
+          <SyncIndicator onRetry={notifySync} />
+        </div>
       </header>
       <SaleScreen cashier={cajero} shift={turno} />
     </div>
