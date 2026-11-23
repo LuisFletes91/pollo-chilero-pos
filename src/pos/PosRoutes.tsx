@@ -1,19 +1,22 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { useState } from "react";
 import { Link, Route, Routes } from "react-router-dom";
-import { db } from "@/pos/db";
+import { buttonVariants } from "@/lib/utils";
+import { CashierLogin } from "@/pos/CashierLogin";
+import { db, type StaffRow } from "@/pos/db";
 import { PairingScreen } from "@/pos/PairingScreen";
 import { HardwareTestPage } from "@/pos/print/HardwareTestPage";
 
 function PosInicio() {
   // undefined mientras IndexedDB responde; null si la caja no está emparejada.
-  const estado = useLiveQuery(async () => {
+  const emparejada = useLiveQuery(async () => {
     const id = await db.meta.get("deviceId");
-    if (!id) return null;
-    const label = await db.meta.get("deviceLabel");
-    return { label: String(label?.value ?? "") };
+    return id ? true : null;
   });
+  // El cajero activo vive en estado React: al recargar se vuelve a pedir PIN.
+  const [cajero, setCajero] = useState<StaffRow | null>(null);
 
-  if (estado === undefined) {
+  if (emparejada === undefined) {
     return (
       <main className="bg-background text-foreground min-h-screen p-6">
         <h1 className="text-primary text-3xl font-bold">Caja</h1>
@@ -21,14 +24,26 @@ function PosInicio() {
       </main>
     );
   }
-  if (estado === null) {
+  if (emparejada === null) {
     return <PairingScreen />;
   }
+  if (!cajero) {
+    return <CashierLogin onLogin={setCajero} />;
+  }
   return (
-    <main className="bg-background text-foreground min-h-screen p-6">
+    <main className="bg-background text-foreground min-h-screen space-y-4 p-6">
       <h1 className="text-primary text-3xl font-bold">Caja</h1>
-      <p className="mt-2">Caja emparejada: {estado.label}</p>
-      <Link to="hardware" className="text-primary mt-4 inline-block font-bold underline">
+      <p className="text-xl">
+        Atiende: <strong>{cajero.displayName}</strong>
+      </p>
+      <button
+        type="button"
+        className={buttonVariants({ variant: "secondary", size: "lg" })}
+        onClick={() => setCajero(null)}
+      >
+        Cambiar cajero
+      </button>
+      <Link to="hardware" className="text-primary block font-bold underline">
         Prueba de impresora
       </Link>
     </main>
