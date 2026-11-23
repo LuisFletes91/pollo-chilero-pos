@@ -31,7 +31,7 @@
       "src/App.test.tsx",
       "e2e/smoke.spec.ts"
     ],
-    "status": "pending"
+    "status": "done"
   },
   {
     "id": "E1-T2",

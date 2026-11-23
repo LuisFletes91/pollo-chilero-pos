@@ -33,7 +33,7 @@ export async function createTestDb(): Promise<PGlite> {
       await db.exec(readFileSync(join(migrationsDir, file), "utf8"));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      throw new Error(`Falló la migración ${file}: ${message}`);
+      throw new Error(`Falló la migración ${file}: ${message}`, { cause: error });
     }
   }
   return db;
