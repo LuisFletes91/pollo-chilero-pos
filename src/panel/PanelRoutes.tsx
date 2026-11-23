@@ -4,6 +4,8 @@ import { queryClient } from "@/lib/backend";
 import { cn } from "@/lib/utils";
 import { AdminPage } from "@/panel/AdminPage";
 import { DashboardPage } from "@/panel/DashboardPage";
+import { DayCloseWizard } from "@/panel/DayCloseWizard";
+import { ReportsPage } from "@/panel/ReportsPage";
 import { InventoryPage } from "@/panel/InventoryPage";
 import { PanelGuard, usePanelUser } from "@/panel/PanelGuard";
 
@@ -22,10 +24,18 @@ function Navegacion() {
       <NavLink to="/panel/inventario" className={enlace}>
         Inventario
       </NavLink>
+      <NavLink to="/panel/reportes" className={enlace}>
+        Reportes
+      </NavLink>
       {role === "supervisor" && (
-        <NavLink to="/panel/administracion" className={enlace}>
-          Administración
-        </NavLink>
+        <>
+          <NavLink to="/panel/cierre" className={enlace}>
+            Cierre del día
+          </NavLink>
+          <NavLink to="/panel/administracion" className={enlace}>
+            Administración
+          </NavLink>
+        </>
       )}
     </nav>
   );
@@ -52,6 +62,15 @@ export function PanelRoutes() {
         <Routes>
           <Route index element={<DashboardPage />} />
           <Route path="inventario" element={<InventoryPage />} />
+          <Route path="reportes" element={<ReportsPage />} />
+          <Route
+            path="cierre"
+            element={
+              <SoloSupervisor>
+                <DayCloseWizard />
+              </SoloSupervisor>
+            }
+          />
           <Route
             path="administracion"
             element={
