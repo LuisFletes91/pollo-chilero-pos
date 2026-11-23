@@ -2500,8 +2500,8 @@ begin
     raise exception 'TRANSFERENCIAS_PENDIENTES: confirme o rechace las transferencias del %', p_date
       using errcode = 'P0001';
   end if;
-  if exists (select 1 from public.void_requests v join public.sales s on s.id = v.sale_id
-             where s.business_date = p_date and v.status = 'pendiente') then
+  if exists (select 1 from public.void_requests vr join public.sales s on s.id = vr.sale_id
+             where s.business_date = p_date and vr.status = 'pendiente') then
     raise exception 'ANULACIONES_PENDIENTES: apruebe o rechace las anulaciones del %', p_date
       using errcode = 'P0001';
   end if;
