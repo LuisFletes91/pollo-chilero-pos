@@ -27,6 +27,7 @@ function PosInicio() {
   // El cajero activo vive en estado React: al recargar se vuelve a pedir PIN.
   const [cajero, setCajero] = useState<StaffRow | null>(null);
   const [vista, setVista] = useState<Vista>("inicio");
+  const [cierreTurnoId, setCierreTurnoId] = useState<string | null>(null);
   const backend = useBackend("pos");
   const pendientes = useLiveQuery(() => db.outbox.where("status").equals("pendiente").count(), []);
 
@@ -55,13 +56,22 @@ function PosInicio() {
   if (!cajero) {
     return <CashierLogin onLogin={setCajero} />;
   }
+  // El cierre se muestra hasta "Terminar", aunque el turno ya quedó cerrado en Dexie: si no, el cajero
+  // nunca vería el resultado de su conteo ciego (esperado, contado y diferencia).
+  if (cierreTurnoId) {
+    return (
+      <CloseShiftScreen
+        cashier={cajero}
+        shiftId={cierreTurnoId}
+        onClosed={() => {
+          setCierreTurnoId(null);
+          setVista("inicio");
+        }}
+      />
+    );
+  }
   if (!turno) {
     return <OpenShiftScreen cashier={cajero} onOpened={() => setVista("inicio")} />;
-  }
-  if (vista === "cerrar") {
-    return (
-      <CloseShiftScreen cashier={cajero} shiftId={turno.id} onClosed={() => setVista("inicio")} />
-    );
   }
   if (vista === "acciones") {
     return (
@@ -87,7 +97,7 @@ function PosInicio() {
         <button
           type="button"
           className={buttonVariants({ variant: "secondary" })}
-          onClick={() => setVista("cerrar")}
+          onClick={() => setCierreTurnoId(turno.id)}
         >
           Cerrar turno
         </button>

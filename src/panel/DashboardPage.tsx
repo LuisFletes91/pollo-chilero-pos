@@ -295,6 +295,13 @@ export function DashboardPage() {
           ))}
         </ul>
       </section>
+      {accion.isSuccess && accion.variables?.fn === "decide_void" && (
+        <p role="status" className="text-success font-bold">
+          {accion.variables.args.p_approve
+            ? "Anulación aprobada: la venta quedó anulada"
+            : "Anulación rechazada"}
+        </p>
+      )}
       {accion.isError && (
         <p role="alert" className="text-destructive font-bold">
           {toLocalError(accion.error)}
